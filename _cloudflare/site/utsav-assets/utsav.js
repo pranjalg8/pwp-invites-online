@@ -108,7 +108,36 @@ function dust() {
     c.globalAlpha = 1; return t < end;
   });
 }
-hi = location.hash === '#reply-hi';
+// Keep guest details in the fragment, out of site requests and referrers.
+// #hi?guest=… opens the Hindi envelope. #reply[-hi]?guest=… skips the seal.
+const guestCard = groom && !!$('#guest-label');
+function route() {
+  const [page, params] = location.hash.slice(1).split('?');
+  if (!guestCard || !['invite', 'hi', 'reply', 'reply-hi'].includes(page)) return {page: location.hash.slice(1), guest: ''};
+  const name = new URLSearchParams(params).get('guest') || '';
+  const guest = name.replace(/[\p{Cc}\u202a-\u202e\u2066-\u2069]/gu, ' ').trim().replace(/\s+/g, ' ');
+  return {page, guest: guest.length <= 80 ? guest : ''};
+}
+const opening = route();
+hi = opening.page === 'reply-hi' || (guestCard && opening.page === 'hi');
+if (opening.guest) {
+  for (const el of $$('.guest-label')) {
+    el.dataset.en = 'Dear ' + opening.guest;
+    el.dataset.hi = 'प्रिय ' + opening.guest;
+    el.hidden = false;
+  }
+  $('#gate').setAttribute('aria-labelledby', 'guest-label gate-hint');
+  $('#r-name').value = opening.guest;
+}
+// Move down the card without losing a named link on reload or forward.
+if (opening.guest || (guestCard && opening.page === 'hi')) {
+  for (const a of $$('a[href^="#"]')) a.addEventListener('click', (e) => {
+    const dest = document.getElementById(a.hash.slice(1));
+    if (!dest || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    e.preventDefault();
+    dest.scrollIntoView({behavior: calm ? 'instant' : 'smooth'});
+  });
+}
 const openingTarget = location.hash === '#venue' ? $('#venue')
   : location.hash === '#baraat-varmala' ? $('[data-event="baraat-varmala"]') : null;
 function unlock() {
@@ -124,8 +153,8 @@ function openGate() {
   setTimeout(() => body.classList.add('opened'), 1500);
   setTimeout(unlock, 2700); setTimeout(() => { gate.classList.add('gone'); }, 3100);
 }
-const isReply = () => ['#reply', '#reply-hi'].includes(location.hash);
-if (location.hash && !isReply()) history.replaceState(null, '', location.pathname + location.search);
+const isReply = () => ['reply', 'reply-hi'].includes(route().page);
+if (location.hash && !isReply() && !opening.guest && !(guestCard && opening.page === 'hi')) history.replaceState(null, '', location.pathname + location.search);
 history.scrollRestoration = 'manual'; scrollTo(0, 0);
 body.classList.add('locked'); invite.inert = true;
 $('#wax').onclick = openGate; $('#env').addEventListener('click', openGate);
@@ -280,7 +309,7 @@ paint();
 // An RSVP link goes straight to the letter, without pressing the seal or starting music.
 function showReply() {
   if (!isReply()) return;
-  if (location.hash === '#reply-hi' && !hi) { hi = true; paint(); }
+  if (route().page === 'reply-hi' && !hi) { hi = true; paint(); }
   if (!opened) {
     opened = true;
     gate.classList.add('gone');
@@ -308,6 +337,14 @@ function showReply() {
     stop();
   }));
 }
-addEventListener('hashchange', showReply);
+addEventListener('hashchange', () => {
+  const next = route();
+  if (guestCard && (next.guest !== opening.guest || next.page === 'hi' || (!next.page && opening.page && opening.page !== 'reply'))) {
+    // A second invite opened in this tab must never inherit the first RSVP.
+    location.reload();
+    return;
+  }
+  showReply();
+});
 showReply();
 })();
