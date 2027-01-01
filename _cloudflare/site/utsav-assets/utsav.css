@@ -301,5 +301,5 @@ html[lang=hi] .family-greetings span:last-child{font-style:normal}
 .guest-label{color:#ffe9c4;font:600 clamp(20px,5.7vw,27px)/1.35 var(--text);overflow-wrap:anywhere;text-wrap:balance}
 .gate .guest-label{position:absolute;z-index:4;left:7%;right:7%;bottom:calc(50% + max(min(23vw,106px),11svh));pointer-events:none;text-shadow:0 2px 8px #38051c;transition:opacity .3s}
 .gate.open .guest-label{opacity:0}
-.together .guest-label{margin:0 auto 14px}
+.together .guest-label{margin:0 auto 12px;font-size:clamp(17px,4.7vw,21px)}
 @media(max-height:450px){.gate .guest-label{display:none}}

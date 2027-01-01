@@ -122,8 +122,9 @@ const opening = route();
 hi = opening.page === 'reply-hi' || (guestCard && opening.page === 'hi');
 if (opening.guest) {
   for (const el of $$('.guest-label')) {
-    el.dataset.en = 'Dear ' + opening.guest;
-    el.dataset.hi = 'प्रिय ' + opening.guest;
+    const end = el.id === 'guest-label' || /[,،，]$/.test(opening.guest) ? '' : ',';
+    el.dataset.en = 'Dear ' + opening.guest + end;
+    el.dataset.hi = 'प्रिय ' + opening.guest + end;
     el.hidden = false;
   }
   $('#gate').setAttribute('aria-labelledby', 'guest-label gate-hint');
